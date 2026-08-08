@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <title>הדלקת נרות</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Varela Round', sans-serif;
+      background: linear-gradient(135deg, #f5f5f5, #ffe0b2);
+      padding: 20px;
+      text-align: center;
+      margin: 0;
+    }
+
+    h1 {
+      color: #1a237e;
+      font-size: 36px;
+      margin-bottom: 5px;
+    }
+
+    #parsha {
+      color: #1a237e;
+      font-size: 24px;
+      margin-bottom: 30px;
+    }
+
+    #list {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #fff7e6;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.1),
+                  0 0 20px rgba(255, 179, 0, 0.3);
+      width: 100%;
+    }
+
+    .city {
+      font-size: 22px;
+      font-weight: bold;
+      color: #1a237e;
+      margin-bottom: 8px;
+    }
+
+    .time {
+      font-size: 36px;
+      font-weight: bold;
+      color: #ffb300;
+      margin-bottom: 6px;
+    }
+
+    .note {
+      font-size: 14px;
+      color: #546e7a;
+    }
+
+    @media (max-width: 1000px) {
+      #list { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 700px) {
+      #list { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 500px) {
+      #list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🕯️ הדלקת נרות 🕯️</h1>
+<div id="parsha">פרשת השבוע</div>
+<div id="list"></div>
+
+<script>
+const SUPABASE_URL = "https://clagvlvmzwdcqnqslbke.supabase.co";
+const SUPABASE_KEY = "sb_publishable_eENFssiX8gQWA-B6C3Bt1g_yKQj_k33";
+
+// ===== FETCH CITIES (ORDERED + CLEAN RENDER) =====
+fetch(`${SUPABASE_URL}/rest/v1/cities?order=עיר.asc`, {
+  cache: "no-store",
+  headers: {
+    "apikey": SUPABASE_KEY,
+    "Authorization": `Bearer ${SUPABASE_KEY}`
+  }
+})
+.then(res => res.json())
+.then(data => {
+  const list = document.getElementById("list");
+  list.innerHTML = ""; // clear old cards
+
+  data.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="city">${item["עיר"]}</div>
+      <div class="time">🕯️ ${item["הדלקת נרות"]} 🕯️</div>
+      <div class="note">${item["דקות לפני שקיעה"]} דקות לפני שקיעה</div>
+    `;
+    list.appendChild(card);
+  });
+})
+.catch(err => console.error("Supabase cities error:", err));
+
+// ===== FETCH PARSHA =====
+const today = new Date();
+const day = today.getDay(); // Sunday = 0 ... Friday = 5
+const daysUntilFriday = (5 - day + 7) % 7;
+const friday = new Date(today);
+friday.setDate(today.getDate() + daysUntilFriday);
+
+const yyyy = friday.getFullYear();
+const mm = String(friday.getMonth() + 1).padStart(2, '0');
+const dd = String(friday.getDate()).padStart(2, '0');
+const fridayStr = `${yyyy}-${mm}-${dd}`;
+
+fetch(`${SUPABASE_URL}/rest/v1/parsha?week_start=eq.${fridayStr}`, {
+  cache: "no-store",
+  headers: {
+    "apikey": SUPABASE_KEY,
+    "Authorization": `Bearer ${SUPABASE_KEY}`
+  }
+})
+.then(res => res.json())
+.then(data => {
+  if(data.length) {
+    document.getElementById("parsha").innerText = `פרשת ${data[0].name}`;
+  } else {
+    document.getElementById("parsha").innerText = "פרשת השבוע";
+  }
+})
+.catch(err => console.error("Supabase fetch error:", err));
+</script>
+
+</body>
+</html>
+
